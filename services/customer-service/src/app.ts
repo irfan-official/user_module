@@ -1,0 +1,8 @@
+import express,{Request,Response,NextFunction} from 'express';import {z} from 'zod';import {createCustomerService} from './modules/customer/customer.factory';import {authenticate} from './middlewares/auth';
+const app=express();app.use(express.json());const customers=createCustomerService();const schema=z.object({fullName:z.string().min(2).max(120),email:z.string().email(),phone:z.string().min(5).max(30),address:z.string().min(2).max(300),company:z.string().max(120).optional().default(''),notes:z.string().max(2000).optional().default('')});
+app.get('/health',(_req,res)=>res.json({service:'customer-service',status:'ok'}));app.use(authenticate);
+app.get('/customers',async(req,res,next)=>{try{res.json({customers:await customers.list(req.userId!)});}catch(e){next(e);}});
+app.post('/customers',async(req,res,next)=>{try{const data=schema.parse(req.body);const customer=await customers.create(req.userId!,data);res.status(201).json({customer});}catch(e){next(e);}});
+app.patch('/customers/:id',async(req,res,next)=>{try{const data=schema.partial().parse(req.body);const customer=await customers.update(req.userId!,req.params.id,data);res.json({customer});}catch(e){next(e);}});
+app.delete('/customers/:id',async(req,res,next)=>{try{await customers.delete(req.userId!,req.params.id);res.json({message:'Customer deleted'});}catch(e){next(e);}});
+app.use((err:any,_req:Request,res:Response,_next:NextFunction)=>{if(err instanceof z.ZodError)return res.status(400).json({message:err.issues[0]?.message||'Invalid input'});res.status(err.statusCode||500).json({message:err.message||'Internal server error'});});export default app;

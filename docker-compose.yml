@@ -1,0 +1,39 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: customer-mongodb
+    restart: unless-stopped
+    ports: ["27017:27017"]
+    volumes: ["mongo_data:/data/db"]
+  user-service:
+    build: ./services/user-service
+    env_file: ./services/user-service/.env
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/customer_users
+    depends_on: [mongodb]
+    ports: ["3001:3001"]
+  auth-service:
+    build: ./services/auth-service
+    env_file: ./services/auth-service/.env
+    environment:
+      USER_SERVICE_URL: http://user-service:3001
+    depends_on: [user-service]
+    ports: ["3002:3002"]
+  customer-service:
+    build: ./services/customer-service
+    env_file: ./services/customer-service/.env
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/customer_records
+    depends_on: [mongodb]
+    ports: ["3003:3003"]
+  api-gateway:
+    build: ./services/api-gateway
+    env_file: ./services/api-gateway/.env
+    environment:
+      USER_SERVICE_URL: http://user-service:3001
+      AUTH_SERVICE_URL: http://auth-service:3002
+      CUSTOMER_SERVICE_URL: http://customer-service:3003
+    depends_on: [user-service, auth-service, customer-service]
+    ports: ["3000:3000"]
+volumes:
+  mongo_data:
