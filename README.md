@@ -4,6 +4,8 @@ A React + TypeScript frontend backed by four independently deployable Node.js/Ex
 
 ## Architecture
 
+![Image](/docs/mermaid-diagram.png)
+
 - **API Gateway (3000):** Single frontend entry point; routes `/api/users`, `/api/auth`, and `/api/customers` to their owning services.
 - **User Service (3001):** Owns the `users` collection and user registration. Passwords are hashed with bcrypt.
 - **Auth Service (3002):** Login and `/auth/me`. It asks User Service for credential data through a protected internal endpoint; it does not access the users database directly.
@@ -15,20 +17,25 @@ Each data-owning service has its own MongoDB database (`customer_users` and `cus
 ## Design patterns
 
 ### Repository Pattern
+
 `UserRepository` and `CustomerRepository` encapsulate Mongoose persistence. Services do not call Mongoose models directly.
 
 ### Factory Pattern
+
 `createUserService`, `createAuthService`, and `createCustomerService` construct repositories and inject them into their services.
 
 ### Dependency Injection
+
 Service constructors receive repository dependencies. This makes business logic testable with mock repositories and avoids hard-coded database access in service classes. The factory is the composition root for the current implementation.
 
 ## Collections
 
 ### `users` (User Service only)
+
 `_id`, `name`, `email`, `passwordHash`, `createdAt`, `updatedAt`.
 
 ### `customerInformations` (Customer Service only)
+
 `_id`, `ownerId`, `fullName`, `email`, `phone`, `address`, `company`, `notes`, `createdAt`, `updatedAt`.
 
 `ownerId` is the user ID from the User Service. It is a reference value, not a cross-service MongoDB populate relationship.
@@ -68,14 +75,14 @@ The gateway is `http://localhost:3000`. Health checks: `/health` on each service
 
 ## API through gateway
 
-| Method | Endpoint | Description | Auth |
-|---|---|---|---|
-| POST | `/api/users` | Create user | No |
-| POST | `/api/auth/login` | Login | No |
-| GET | `/api/auth/me` | Current user | Bearer token |
-| GET | `/api/customers` | List own customers | Bearer token |
-| POST | `/api/customers` | Create customer | Bearer token |
-| PATCH | `/api/customers/:id` | Update own customer | Bearer token |
+| Method | Endpoint             | Description         | Auth         |
+| ------ | -------------------- | ------------------- | ------------ |
+| POST   | `/api/users`         | Create user         | No           |
+| POST   | `/api/auth/login`    | Login               | No           |
+| GET    | `/api/auth/me`       | Current user        | Bearer token |
+| GET    | `/api/customers`     | List own customers  | Bearer token |
+| POST   | `/api/customers`     | Create customer     | Bearer token |
+| PATCH  | `/api/customers/:id` | Update own customer | Bearer token |
 | DELETE | `/api/customers/:id` | Delete own customer | Bearer token |
 
 ## Notes
